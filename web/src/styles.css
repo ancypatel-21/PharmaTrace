@@ -562,3 +562,32 @@ label {
   color: var(--danger);
   font-weight: 600;
 }
+
+/* IPFS certificates (V7) */
+.ipfs-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.ipfs-upload code,
+.certificate-check code {
+  word-break: break-all;
+}
+
+.ipfs-error {
+  color: var(--danger);
+}
+
+.certificate-check {
+  margin-top: 6px;
+}
+
+.certificate-check p {
+  margin: 6px 0 0;
+}
+
+.certificate-ok {
+  color: var(--ok);
+}
