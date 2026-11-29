@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import BatchLookup from "../components/BatchLookup.jsx";
+import CertificateCheck from "../components/CertificateCheck.jsx";
 import CustodyTimeline from "../components/CustodyTimeline.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { getContractConfig } from "../lib/config.js";
@@ -176,6 +177,7 @@ function BatchDetails({ id, data, directory, refreshKey, onRefresh }) {
             <p className="muted small">
               Certificate hash: <code>{batch.certificateHash}</code>
             </p>
+            <CertificateCheck certificateHash={batch.certificateHash} />
           </>
         ) : (
           <p>
