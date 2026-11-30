@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import IpfsCertificateUpload from "../components/IpfsCertificateUpload.jsx";
 import RequireRole from "../components/RequireRole.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { useWallet } from "../context/WalletContext.jsx";
@@ -286,6 +287,13 @@ function ApproveForm({ batchId, busy, send }) {
       <label className="small">
         or hash a file <input type="file" aria-label="Certificate file" onChange={onFile} />
       </label>
+      <IpfsCertificateUpload
+        disabled={busy !== null}
+        onHash={(h) => {
+          setHashInput(h);
+          setFileNote(null);
+        }}
+      />
       <button type="submit" className="btn" disabled={busy !== null || !hash}>
         {busy === `approve-${batchId}` ? "Approving…" : "Approve batch"}
       </button>
