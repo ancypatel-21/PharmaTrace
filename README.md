@@ -192,9 +192,105 @@ cd web && npx vitest run src/lib/regulator.test.js
 
 ### Temperature simulator and oracle integration (Barath)
 
-- `reportTemperature(batchId, minTenthsC, maxTenthsC, readingCount, windowStart, windowEnd, readingsHash)` — Oracle-only; stores the latest `TempSummary` and auto-quarantines the batch if any reading falls outside 2-8 °C (tenths: 20-80).
-- Raw sensor readings stay off-chain in `simulator/data/`; `readingsHash` anchors them on-chain.
-- Implementation (`OracleModule.sol`, the Node.js simulator) lands in B2-B5.
+A Node.js simulator plays the temperature sensors, summarises each window of readings and reports
+the summary on-chain as the Oracle role. The contract checks the 2-8 °C range itself, so an
+out-of-range report quarantines the batch in the same transaction. Raw readings never go on-chain:
+only a summary and a hash do.
+
+```
+simulator/src/generate.js  ->  summarize.js  ->  oracle-client.js  ->  OracleModule.reportTemperature
+   readings (scenario)         min/max/count       signs and sends        stores summary, checks range,
+                               + keccak256 hash    (retries network       quarantines on an excursion
+                                                    failures)
+```
+
+**On-chain** ([`contracts/modules/OracleModule.sol`](contracts/modules/OracleModule.sol))
+
+- `reportTemperature(batchId, minTenthsC, maxTenthsC, readingCount, windowStart, windowEnd, readingsHash)` — Oracle-only. Temperatures are `int16` tenths of a degree (2.0 °C = 20), so no decimals are needed; the range 20-80 is inclusive.
+- Accepted only while the batch is `InTransit`, `Received` or `Stored`. It stores the latest `TempSummary` and a report count, and emits `TemperatureReported`.
+- If `min < 20` or `max > 80` it also emits `TemperatureExcursion` and calls `_quarantine`, so the batch is `Quarantined` when the transaction ends (`BatchQuarantined` and `StatusChanged` come from the hook). An in-range report leaves the status unchanged.
+- `getLatestTemperature(batchId)` — latest summary and report count. Only the latest summary is stored; earlier reports live in the events, which cost less gas.
+- Reverts: `BatchNotReportable`, `InvalidTemperatureRange` (min above max), `InvalidReadingWindow` (zero readings or window ending before it starts), `UnknownBatch`, and `AccessControlUnauthorizedAccount` for any caller without the Oracle role.
+- Gas: about 123k for an in-range report and 156k for one that quarantines ([`docs/gas-report.md`](docs/gas-report.md)).
+
+**Simulator** ([`simulator/`](simulator/))
+
+| File | What it does |
+| --- | --- |
+| [`src/generate.js`](simulator/src/generate.js) | Readings for one batch at a fixed interval (default 12 readings, 300 s apart). The random generator is seeded (default: the batch ID), so a run is reproducible. |
+| [`src/summarize.js`](simulator/src/summarize.js) | Reduces a window to min, max, average, count and window times, and hashes the raw readings JSON with keccak256. |
+| [`src/oracle-client.js`](simulator/src/oracle-client.js) | ethers v6 client: checks the chain and the Oracle role, submits the report, and retries network failures. A contract revert is not retried; it is decoded and shown. |
+| [`index.js`](simulator/index.js) | The command line (`npm run sim`). |
+| `config/<network>.json` | Contract address and ABI, written by `scripts/export-abi.js`. |
+| `data/` | The raw readings JSON that each hash covers (git-ignored). |
+
+Scenarios (`--scenario`):
+
+| Scenario | Readings | Result on-chain |
+| --- | --- | --- |
+| `normal` | about 5.0 °C with small noise | stored, status unchanged |
+| `excursion` | normal, then the last quarter of the window at 8.5-10.0 °C | batch is quarantined |
+| `noisy` | large swings clamped to 2.2-7.8 °C | stored, no quarantine (noise alone must not quarantine) |
+
+**Run it** on a local node. A batch must already be approved and in a reportable status; the demo
+helper creates one:
+
+```bash
+npx hardhat run scripts/demo-batch.js --network localhost     # prints the batch ID
+npm run sim -- --network localhost --batch 1 --scenario excursion
+```
+
+```
+PharmaTrace oracle simulator: excursion scenario, batch 1, localhost
+  min/max/avg 4.4 C / 9.1 C / 5.9 C
+  excursion  yes
+  hash       0x…
+  status     InTransit (before)
+  status     Quarantined (after), report #1
+EXCURSION: the contract quarantined the batch.
+```
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--network` | `localhost` or `amoy` | `localhost` |
+| `--batch` | batch ID to report on | `1` |
+| `--scenario` | `normal`, `excursion` or `noisy` | `normal` |
+| `--count`, `--interval` | readings per window, seconds between them | `12`, `300` |
+| `--seed` | random seed | the batch ID |
+| `--retries` | retries for network failures | `3` |
+| `--dry-run` | print the summary and hash, send nothing | off |
+| `--no-write` | do not save the raw readings to `simulator/data/` | off |
+
+Use `--dry-run` to see a scenario's numbers without a node or a key. On a local node the client
+signs with Hardhat account #6, which `scripts/seed-roles.js` registers as the Oracle.
+
+**On Polygon Amoy**, set `ORACLE_PRIVATE_KEY` and `AMOY_RPC_URL` in `.env` (never commit it; any Amoy
+endpoint works, and `RPC_URL`, if set, takes precedence). The wallet needs test POL and must hold the
+Oracle role: the client checks this first and stops with a clear message if it does not.
+
+```bash
+npm run sim -- --network amoy --batch 1 --scenario excursion
+```
+
+**Checking the raw data.** Each run saves the exact readings JSON in `simulator/data/`; the hash sent
+on-chain is the keccak256 of that file's bytes, so anyone with the file can recompute it and compare it
+with the report.
+
+**Tests**
+
+- [`test/oracle.test.js`](test/oracle.test.js) — 43 contract tests: role checks, in-range and excursion reports, the 20 and 80 boundaries, and batches that cannot be reported on.
+- [`simulator/test/`](simulator/test/) — 71 tests: generator, summary and hash, the client's retry and error handling, and an integration test that starts a real Hardhat node and runs the client against it.
+
+```bash
+npx hardhat test test/oracle.test.js
+npm run test:sim
+```
+
+**Trust assumption (the oracle problem).** A contract cannot check the physical world, so it trusts
+reports signed by the Oracle wallet. The hash proves the saved readings were not changed afterwards,
+not that the sensor told the truth. A compromised key or sensor could quarantine good batches or hide
+a bad reading. Future work: several independent oracles that must agree, and readings signed by the
+sensor itself.
 
 ### Public verification UI and system integration (Vigneshkumar)
 
