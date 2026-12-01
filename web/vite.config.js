@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // "/" locally; the GitHub Pages build sets VITE_BASE=/PharmaTrace/ (project site sub-path).
+  base: process.env.VITE_BASE || "/",
   server: {
     // Listen on the LAN too, so the verify page can be opened from a phone during the demo.
     host: true,
