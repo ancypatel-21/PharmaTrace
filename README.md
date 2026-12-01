@@ -2,10 +2,19 @@
 
 Blockchain cold-chain provenance tracking for medicines. CSE 540, Group 15, Fall B 2026.
 
-**Status: Smart Contract Design Draft (v0.1-draft).** The interfaces below are agreed and merged;
-the implementation modules (AccessRoles, BatchRegistry, StatusModule, CustodyModule, OracleModule)
-land through Phase 1 of the work plan. Deploy/run instructions are intentionally incomplete at
-this stage.
+**Status: final submission.** All five contract modules (AccessRoles, BatchRegistry, StatusModule,
+CustodyModule, OracleModule), the Node.js temperature simulator and the React web app are
+implemented, tested and deployed.
+
+- **Live web app:** <https://ancypatel-21.github.io/PharmaTrace/>, connected to the Amoy
+  deployment below. The public verify page needs no wallet; role pages need MetaMask on Amoy.
+- **Contract on Polygon Amoy:** [`0x265D2838168F3E6B147E25a424411C7106e853A4`](https://amoy.polygonscan.com/address/0x265D2838168F3E6B147E25a424411C7106e853A4#code),
+  source verified on Polygonscan.
+- **Run it locally:** one command, see [Quick start](#quick-start-one-command-local-demo) and
+  [`docs/demo-runbook.md`](docs/demo-runbook.md).
+- **Tests:** `npx hardhat test` (271 contract tests, including two end-to-end journeys) and
+  `cd web && npx vitest run` (74 web tests).
+- **Gas and cost analysis:** [`docs/gas-report.md`](docs/gas-report.md).
 
 ## Problem
 
