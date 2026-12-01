@@ -26,7 +26,13 @@ const ARTIFACT = path.join(
   "ProvenanceTracker.sol",
   "ProvenanceTracker.json",
 );
-const NPX = process.platform === "win32" ? "npx.cmd" : "npx";
+// Run Hardhat through node itself, not npx: no shell and no npx.cmd, so it behaves the same on
+// Windows (spawning a .cmd file without a shell fails with EINVAL on current Node versions).
+const hardhatPackage = require.resolve("hardhat/package.json");
+const HARDHAT_BIN = path.join(
+  path.dirname(hardhatPackage),
+  require(hardhatPackage).bin.hardhat,
+);
 
 const role = (name) => ethers.id(`${name}_ROLE`);
 
@@ -41,9 +47,11 @@ function freePort() {
   });
 }
 
-async function waitForRpc(url, timeoutMs = 60_000) {
+// `exited` returns true once the node process has died, so a crash fails at once, not after 60 s.
+async function waitForRpc(url, timeoutMs = 60_000, exited = () => false) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (exited()) throw new Error("Hardhat node exited before it started listening");
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -124,24 +132,47 @@ describe("oracle client against a local Hardhat node", () => {
   }
 
   before(async () => {
-    // Compile if needed (a no-op when artifacts are up to date).
-    execFileSync(NPX, ["hardhat", "compile", "--quiet"], {
-      cwd: ROOT,
-      stdio: "ignore",
-    });
+    // Compile if needed (a no-op when artifacts are up to date). A failure is reported with
+    // Hardhat's own output, not as a silent "cancelled".
+    try {
+      execFileSync(process.execPath, [HARDHAT_BIN, "compile", "--quiet"], {
+        cwd: ROOT,
+        stdio: "pipe",
+        encoding: "utf8",
+      });
+    } catch (err) {
+      const output = `${err.stdout ?? ""}${err.stderr ?? ""}`.trim().slice(-800);
+      throw new Error(`hardhat compile failed: ${err.message}\n${output}`);
+    }
 
     const port = await freePort();
     rpcUrl = `http://127.0.0.1:${port}`;
+    let nodeOutput = "";
+    let nodeExited = false;
     node = spawn(
-      NPX,
-      ["hardhat", "node", "--hostname", "127.0.0.1", "--port", String(port)],
+      process.execPath,
+      [HARDHAT_BIN, "node", "--hostname", "127.0.0.1", "--port", String(port)],
       {
         cwd: ROOT,
-        stdio: "ignore",
+        stdio: ["ignore", "ignore", "pipe"],
         detached: process.platform !== "win32",
       },
     );
-    await waitForRpc(rpcUrl);
+    node.stderr.on("data", (chunk) => {
+      nodeOutput += chunk;
+    });
+    node.once("error", (err) => {
+      nodeOutput += String(err);
+      nodeExited = true;
+    });
+    node.once("exit", () => {
+      nodeExited = true;
+    });
+    try {
+      await waitForRpc(rpcUrl, 60_000, () => nodeExited);
+    } catch (err) {
+      throw new Error(`${err.message}\n${nodeOutput.trim().slice(-800)}`);
+    }
 
     provider = new ethers.JsonRpcProvider(rpcUrl, undefined, {
       staticNetwork: false,
