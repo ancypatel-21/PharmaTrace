@@ -11,7 +11,7 @@ mainnet, and Ethereum mainnet. Solidity optimizer: enabled, 200 runs (see `hardh
 | Local Hardhat network (258-test suite) | 2,939,535 | `hardhat-gas-reporter` |
 | **Polygon Amoy (actual deployment)** | **2,943,735** | On-chain receipt, tx [`0x2a6dae...e47f10`](https://amoy.polygonscan.com/tx/0x2a6dae1a170d5e2ab5fc6cfb0c08ce8544eccc810fbb230fb44d1cbbbee47f10) |
 
-Deployed at
+Deployed and verified at
 [`0xDb8812DD7a2EdC27ca01aa912162621292A2bf04`](https://amoy.polygonscan.com/address/0xDb8812DD7a2EdC27ca01aa912162621292A2bf04#code)
 on Polygon Amoy (chain ID 80002).
 
