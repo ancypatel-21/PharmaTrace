@@ -2,9 +2,31 @@
 // from ParticipantRegistered events) plus error decoding for AccessRoles' custom errors, which
 // custody.js's error list does not cover.
 
-import { Interface } from "ethers";
+import { Interface, ZeroAddress, isAddress } from "ethers";
 
 export { loadParticipantsSafely } from "./custody.js";
+
+/**
+ * Why an add/remove-admin request should not be sent, or null if it is fine. The contract would
+ * accept most of these (OpenZeppelin grantRole/revokeRole never revert on a no-op), so they are
+ * caught here to give a clear message instead of a wasted transaction.
+ *
+ * Removing yourself is blocked so the contract is never left without an admin.
+ *
+ * @param {{ action: "add" | "remove", address: string, self: string | null, isAdmin: boolean }} request
+ */
+export function adminChangeProblem({ action, address, self, isAdmin }) {
+  const target = String(address ?? "").trim();
+  if (!isAddress(target) || target === ZeroAddress) return "Enter a valid address.";
+  if (action === "add" && isAdmin) return "That address is already an admin.";
+  if (action === "remove") {
+    if (self && target.toLowerCase() === self.toLowerCase()) {
+      return "You can't remove your own admin role: the contract must always keep an admin. Ask another admin to do it.";
+    }
+    if (!isAdmin) return "That address is not an admin.";
+  }
+  return null;
+}
 
 /** The six participant roles an admin can register someone into (excludes ADMIN itself). */
 export const PARTICIPANT_ROLE_KEYS = [
