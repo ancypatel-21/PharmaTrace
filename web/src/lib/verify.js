@@ -2,6 +2,7 @@
 // event log through the read-only provider, so no wallet is needed. See docs/ui-data.md.
 
 import { STATUS, isInColdChainRange } from "./format.js";
+import { getLogsChunked } from "./logs.js";
 
 /** "12" -> 12n. Anything that is not a positive whole number -> null. */
 export function parseBatchId(raw) {
@@ -126,7 +127,7 @@ export async function loadBatchEvents(contract, batchId, fromBlock = 0) {
     VERIFY_EVENTS.map((name) => iface.getEvent(name).topicHash),
     iface.getAbiCoder().encode(["uint256"], [batchId]),
   ];
-  const raw = await provider.getLogs({ address: await contract.getAddress(), topics, fromBlock });
+  const raw = await getLogsChunked(provider, { address: await contract.getAddress(), topics }, { fromBlock });
 
   const blocks = new Map();
   await Promise.all(

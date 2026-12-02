@@ -1,9 +1,9 @@
 {
   "network": "amoy",
   "chainId": 80002,
-  "address": "0x265D2838168F3E6B147E25a424411C7106e853A4",
-  "deployer": "0xf46692b60b0Bbd83fd3F35445867540c92329c24",
-  "blockNumber": 54024419,
-  "txHash": "0xcdcd0541a6d7061f9b9b4932787a688d58a71fac15300e61b7f50266a266538b",
-  "deployedAt": "2026-11-28T06:25:56.751Z"
+  "address": "0xDb8812DD7a2EdC27ca01aa912162621292A2bf04",
+  "deployer": "0x34e089aD4812858Cf09c47DeB8a557287C52C73f",
+  "blockNumber": 54382512,
+  "txHash": "0x2a6dae1a170d5e2ab5fc6cfb0c08ce8544eccc810fbb230fb44d1cbbbee47f10",
+  "deployedAt": "2026-12-02T09:54:48.340Z"
 }

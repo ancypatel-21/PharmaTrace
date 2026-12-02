@@ -22,6 +22,8 @@ async function main() {
     network,
     chainId: deployment.chainId,
     address: deployment.address,
+    // The app starts event queries here: public RPCs reject log ranges over ~10,000 blocks.
+    blockNumber: deployment.blockNumber ?? undefined,
     abi: artifact.abi,
   };
   const contents = `${JSON.stringify(exportData, null, 2)}\n`;

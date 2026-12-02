@@ -18,7 +18,8 @@ export const NETWORKS = {
   amoy: {
     chainId: 80002,
     name: "Polygon Amoy",
-    rpcUrl: "https://rpc-amoy.polygon.technology",
+    // PublicNode: the official rpc-amoy.polygon.technology blocks browser (CORS) requests.
+    rpcUrl: "https://polygon-amoy-bor-rpc.publicnode.com",
     currency: "POL",
     explorer: "https://amoy.polygonscan.com",
   },

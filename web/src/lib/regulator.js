@@ -5,6 +5,7 @@
 import { Interface, isHexString, keccak256 } from "ethers";
 import { STATUS } from "./format.js";
 import { custodyErrorMessage } from "./custody.js";
+import { getLogsChunked } from "./logs.js";
 
 // Contract-wide events the dashboard reads to explain why a batch needs attention.
 export const REGULATOR_EVENTS = [
@@ -228,7 +229,7 @@ export async function loadRegulatorEvents(contract, fromBlock = 0) {
   const iface = contract.interface;
   const provider = contract.runner?.provider ?? contract.runner;
   const topics = [REGULATOR_EVENTS.map((name) => iface.getEvent(name).topicHash)];
-  const raw = await provider.getLogs({ address: await contract.getAddress(), topics, fromBlock });
+  const raw = await getLogsChunked(provider, { address: await contract.getAddress(), topics }, { fromBlock });
   return raw.map((log) => {
     const parsed = iface.parseLog(log);
     return { name: parsed.name, args: parsed.args, blockNumber: log.blockNumber, index: log.index };

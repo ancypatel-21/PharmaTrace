@@ -15,11 +15,12 @@ export default defineConfig({
       "/ipfs-api": {
         target: "http://127.0.0.1:5001",
         rewrite: (path) => path.replace(/^\/ipfs-api/, ""),
-        // Kubo rejects API calls whose Origin it does not know; this server is the caller.
+        // Kubo rejects API calls whose Origin it does not know, and (0.43+) browser requests that
+        // carry neither Origin nor Referer. So drop the browser's Origin and present Kubo's own.
         configure: (proxy) =>
           proxy.on("proxyReq", (req) => {
             req.removeHeader("origin");
-            req.removeHeader("referer");
+            req.setHeader("referer", "http://127.0.0.1:5001/");
           }),
       },
       // changeOrigin: Kubo redirects requests addressed to "localhost" to a subdomain gateway

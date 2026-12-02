@@ -5,6 +5,8 @@
 // every transaction, so a stale list here can only cause a clear revert, never a bad handoff.
 
 import { Contract, Interface } from "ethers";
+import { getContractConfig } from "./config.js";
+import { getLogsChunked } from "./logs.js";
 import { ACCESS_CONTROL_ABI, ROLES, roleKeyFromHash } from "./roles.js";
 import { STATUS } from "./format.js";
 
@@ -64,8 +66,22 @@ export function buildDirectory(events) {
  * Loads every registered participant with the roles it holds right now (revocations emit no
  * event, so each role from the events is re-checked with hasRole).
  */
-export async function loadParticipants(contract) {
-  const events = await contract.queryFilter(contract.filters.ParticipantRegistered());
+export async function loadParticipants(contract, fromBlock = getContractConfig().deployBlock) {
+  // Public RPCs (Amoy) reject log queries over ~10,000 blocks, so scan from the deployment block
+  // in windows. Contracts without a provider (test mocks) fall back to a plain queryFilter.
+  const provider = contract.runner?.provider ?? contract.runner;
+  let events;
+  if (typeof provider?.getLogs === "function") {
+    const filter = await contract.filters.ParticipantRegistered().getTopicFilter();
+    const logs = await getLogsChunked(
+      provider,
+      { address: await contract.getAddress(), topics: filter },
+      { fromBlock },
+    );
+    events = logs.map((log) => contract.interface.parseLog(log)).filter(Boolean);
+  } else {
+    events = await contract.queryFilter(contract.filters.ParticipantRegistered(), fromBlock);
+  }
   const directory = buildDirectory(events);
 
   const access = new Contract(await contract.getAddress(), ACCESS_CONTROL_ABI, contract.runner);
