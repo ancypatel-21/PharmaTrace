@@ -3,12 +3,17 @@ import { isAddress } from "ethers";
 import RequireRole from "../components/RequireRole.jsx";
 import RoleBadge from "../components/RoleBadge.jsx";
 import { useWallet } from "../context/WalletContext.jsx";
-import { PARTICIPANT_ROLE_KEYS, adminErrorMessage, loadParticipantsSafely } from "../lib/admin.js";
+import {
+  PARTICIPANT_ROLE_KEYS,
+  adminChangeProblem,
+  adminErrorMessage,
+  loadParticipantsSafely,
+} from "../lib/admin.js";
 import { shortAddress } from "../lib/format.js";
 import { getReadContract } from "../lib/providers.js";
 import { ROLES, ROLE_LABELS } from "../lib/roles.js";
 
-// Admin participant registration: register and revoke the six participant roles. The contract
+// Admin page: register and revoke the six participant roles, and add or remove admins. The contract
 // enforces every rule (admin only, no duplicate role, no unknown role, no zero address); this
 // page only shows a readable error when one of those checks fails.
 export default function Admin() {
@@ -93,6 +98,11 @@ function AdminActions() {
       </section>
 
       <section className="card">
+        <h2>Administrators</h2>
+        <AdminsForm busy={busy} run={run} />
+      </section>
+
+      <section className="card">
         <h2>Registered participants</h2>
         {loadError && (
           <p className="muted">Participant list couldn't be loaded ({loadError}).</p>
@@ -171,6 +181,101 @@ function RegisterForm({ busy, run }) {
         {busy === "register" ? "Registering…" : "Register"}
       </button>
     </form>
+  );
+}
+
+// Add or remove an admin. Admins can register and revoke every participant, so each change asks
+// for confirmation first. Removing yourself is blocked so the contract always keeps an admin.
+function AdminsForm({ busy, run }) {
+  const { account } = useWallet();
+  const [address, setAddress] = useState("");
+  const [pending, setPending] = useState(null); // { action, address } waiting for confirmation
+  const [problem, setProblem] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const disabled = busy !== null || checking;
+  const target = address.trim();
+
+  // Checks the request against the chain, then asks the admin to confirm it.
+  async function request(action) {
+    setProblem(null);
+    setPending(null);
+    setChecking(true);
+    try {
+      let isAdmin = false;
+      if (isAddress(target)) isAdmin = await getReadContract().hasRole(ROLES.ADMIN, target);
+      const found = adminChangeProblem({ action, address: target, self: account, isAdmin });
+      if (found) setProblem(found);
+      else setPending({ action, address: target });
+    } catch (err) {
+      setProblem(adminErrorMessage(err));
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function confirm() {
+    const { action, address: who } = pending;
+    setPending(null);
+    setAddress("");
+    if (action === "add") {
+      run("admin-add", `Add admin ${shortAddress(who)}`, (c) => c.grantRole(ROLES.ADMIN, who));
+    } else {
+      run("admin-remove", `Remove admin ${shortAddress(who)}`, (c) => c.revokeRole(ROLES.ADMIN, who));
+    }
+  }
+
+  return (
+    <>
+      <p className="muted">
+        Admins can register and revoke every participant. You can't remove your own admin role, so
+        the contract always keeps one.
+      </p>
+      <form className="lookup" onSubmit={(e) => e.preventDefault()}>
+        <label htmlFor="admin-admin-address">Address</label>
+        <input
+          id="admin-admin-address"
+          placeholder="0x…"
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setPending(null);
+            setProblem(null);
+          }}
+          style={{ width: "26rem", maxWidth: "100%" }}
+        />
+        <button type="button" className="btn" disabled={disabled || !target} onClick={() => request("add")}>
+          {busy === "admin-add" ? "Adding…" : "Add admin"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-warn"
+          disabled={disabled || !target}
+          onClick={() => request("remove")}
+        >
+          {busy === "admin-remove" ? "Removing…" : "Remove admin"}
+        </button>
+      </form>
+      {problem && (
+        <div className="notice notice-error" role="status" style={{ marginTop: 12 }}>
+          {problem}
+        </div>
+      )}
+      {pending && (
+        <div className="notice" role="alertdialog" style={{ marginTop: 12 }}>
+          <p>
+            {pending.action === "add"
+              ? `Make ${pending.address} an admin? This gives them full control: they can register and revoke any participant and add or remove other admins.`
+              : `Remove admin rights from ${pending.address}? They will no longer be able to manage participants.`}
+          </p>
+          <button type="button" className={pending.action === "add" ? "btn" : "btn btn-warn"} onClick={confirm}>
+            {pending.action === "add" ? "Confirm: add admin" : "Confirm: remove admin"}
+          </button>{" "}
+          <button type="button" className="btn" onClick={() => setPending(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -50,7 +50,7 @@ describe("local RPC follows the page host (phone scanning a QR)", () => {
       resolveContractConfig(files, "localhost", { pageHostname: "192.168.1.20", rpcUrl: "http://x:1" }).rpcUrl,
     ).toBe("http://x:1");
     expect(resolveContractConfig({}, "amoy", { pageHostname: "192.168.1.20" }).rpcUrl).toBe(
-      "https://rpc-amoy.polygon.technology",
+      "https://polygon-amoy-bor-rpc.publicnode.com",
     );
   });
 });

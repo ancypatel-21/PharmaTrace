@@ -1,10 +1,10 @@
 {
   "amoy": {
-    "MANUFACTURER": { "address": "", "name": "" },
-    "DISTRIBUTOR": { "address": "", "name": "" },
+    "MANUFACTURER": { "address": "0x9D1d0889429180a04093395Cbc49aDa418eb8534", "name": "Acme Pharma" },
+    "DISTRIBUTOR": { "address": "0xb7f1449C5913B5CD37a5FbE140b4fec70c07B0d4", "name": "MedDistrib" },
     "CARRIER": { "address": "", "name": "" },
     "PHARMACY": { "address": "", "name": "" },
-    "REGULATOR": { "address": "", "name": "" },
-    "ORACLE": { "address": "", "name": "" }
+    "REGULATOR": { "address": "0x34e089aD4812858Cf09c47DeB8a557287C52C73f", "name": "Health Authority" },
+    "ORACLE": { "address": "0x2F1b395406e7C7E05bD0801421973106d93F9e14", "name": "Sensor Oracle" }
   }
 }

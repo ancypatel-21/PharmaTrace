@@ -8,7 +8,8 @@ implemented, tested and deployed.
 
 - **Live web app:** <https://ancypatel-21.github.io/PharmaTrace/>, connected to the Amoy
   deployment below. The public verify page needs no wallet; role pages need MetaMask on Amoy.
-- **Contract on Polygon Amoy:** [`0x265D2838168F3E6B147E25a424411C7106e853A4`](https://amoy.polygonscan.com/address/0x265D2838168F3E6B147E25a424411C7106e853A4#code),
+- **Contract on Polygon Amoy:** [`0xDb8812DD7a2EdC27ca01aa912162621292A2bf04`](https://amoy.polygonscan.com/address/0xDb8812DD7a2EdC27ca01aa912162621292A2bf04#code)
+  (replaces the earlier deployment `0x265D…53A4`),
   source verified on Polygonscan.
 - **Run it locally:** one command, see [Quick start](#quick-start-one-command-local-demo) and
   [`docs/demo-runbook.md`](docs/demo-runbook.md).
@@ -128,9 +129,10 @@ address and ABI into `web/src/contracts/` and `simulator/config/`, in the format
 [`web/src/lib/config.js`](web/src/lib/config.js) expects.
 
 **Live on Polygon Amoy:** deployed and verified at
-[`0x265D2838168F3E6B147E25a424411C7106e853A4`](https://amoy.polygonscan.com/address/0x265D2838168F3E6B147E25a424411C7106e853A4#code)
-(chain ID 80002). Source is verified on Polygonscan, so anyone can read every function and read
-the exact deployed bytecode without trusting this README.
+[`0xDb8812DD7a2EdC27ca01aa912162621292A2bf04`](https://amoy.polygonscan.com/address/0xDb8812DD7a2EdC27ca01aa912162621292A2bf04#code)
+(chain ID 80002). This replaces the earlier deployment `0x265D2838168F3E6B147E25a424411C7106e853A4`.
+Source is verified on Polygonscan, so anyone can read every function and the exact deployed
+bytecode without trusting this README.
 
 **Gas and scalability:** [`docs/gas-report.md`](docs/gas-report.md) — per-function gas from the
 full test suite, the actual cost of this Amoy deployment, a cost comparison against Polygon PoS
@@ -503,7 +505,7 @@ npx hardhat verify --network amoy <deployed address>
 ```
 
 The contract is already live on Amoy at
-[`0x265D2838168F3E6B147E25a424411C7106e853A4`](https://amoy.polygonscan.com/address/0x265D2838168F3E6B147E25a424411C7106e853A4#code)
+[`0xDb8812DD7a2EdC27ca01aa912162621292A2bf04`](https://amoy.polygonscan.com/address/0xDb8812DD7a2EdC27ca01aa912162621292A2bf04#code)
 (see `deployments/amoy.json`); re-deploying creates a second, separate instance.
 
 The web app and the simulator then read the exported files: `npm run web` (or `cd web && npm run

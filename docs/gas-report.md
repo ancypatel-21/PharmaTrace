@@ -9,13 +9,13 @@ mainnet, and Ethereum mainnet. Solidity optimizer: enabled, 200 runs (see `hardh
 | | Gas used | Source |
 | --- | --- | --- |
 | Local Hardhat network (258-test suite) | 2,939,535 | `hardhat-gas-reporter` |
-| **Polygon Amoy (actual deployment)** | **2,943,735** | On-chain receipt, tx [`0xcdcd05...6538b`](https://amoy.polygonscan.com/tx/0xcdcd0541a6d7061f9b9b4932787a688d58a71fac15300e61b7f50266a266538b) |
+| **Polygon Amoy (actual deployment)** | **2,943,735** | On-chain receipt, tx [`0x2a6dae...e47f10`](https://amoy.polygonscan.com/tx/0x2a6dae1a170d5e2ab5fc6cfb0c08ce8544eccc810fbb230fb44d1cbbbee47f10) |
 
 Deployed and verified at
-[`0x265D2838168F3E6B147E25a424411C7106e853A4`](https://amoy.polygonscan.com/address/0x265D2838168F3E6B147E25a424411C7106e853A4#code)
+[`0xDb8812DD7a2EdC27ca01aa912162621292A2bf04`](https://amoy.polygonscan.com/address/0xDb8812DD7a2EdC27ca01aa912162621292A2bf04#code)
 on Polygon Amoy (chain ID 80002).
 
-**Actual Amoy deployment cost:** 2,943,735 gas x 169.04 gwei effective gas price = **0.4976 POL**.
+**Actual Amoy deployment cost:** 2,943,735 gas x 80 gwei effective gas price = **0.2355 POL**.
 Amoy POL is test currency with no real value; this number demonstrates the real transaction cost
 measured on a live network, not a local simulation.
 
@@ -61,7 +61,7 @@ prices from [CoinGecko](https://www.coingecko.com/en/coins/polygon) /
 
 | Market | Gas price | Token price |
 | --- | --- | --- |
-| Polygon Amoy (actual, this deployment) | 169.04 gwei | n/a (test POL) |
+| Polygon Amoy (actual, this deployment) | 80 gwei | n/a (test POL) |
 | Polygon PoS mainnet (snapshot) | 276.76 gwei | POL ~$0.0766 |
 | Ethereum mainnet (snapshot) | 0.268 gwei | ETH ~$1,664.28 |
 

@@ -156,4 +156,30 @@ describe("AccessRoles", function () {
       expect(await tracker.participantName(manufacturer.address)).to.equal("Acme Pharma Again");
     });
   });
+  describe("admin role management", function () {
+    it("lets an admin grant and revoke DEFAULT_ADMIN_ROLE through AccessControl", async function () {
+      const { tracker, admin, manufacturer } = await loadFixture(deployProvenanceTracker);
+
+      await tracker.connect(admin).grantRole(ethers.ZeroHash, manufacturer.address);
+      expect(await tracker.hasRole(ethers.ZeroHash, manufacturer.address)).to.equal(true);
+
+      // The new admin can manage participants, and can be removed again by the original admin.
+      await expect(
+        tracker
+          .connect(manufacturer)
+          .registerParticipant(manufacturer.address, role("MANUFACTURER"), "Acme Pharma")
+      ).to.emit(tracker, "ParticipantRegistered");
+
+      await tracker.connect(admin).revokeRole(ethers.ZeroHash, manufacturer.address);
+      expect(await tracker.hasRole(ethers.ZeroHash, manufacturer.address)).to.equal(false);
+    });
+
+    it("does not let a non-admin grant DEFAULT_ADMIN_ROLE", async function () {
+      const { tracker, manufacturer, distributor } = await loadFixture(deployProvenanceTracker);
+
+      await expect(
+        tracker.connect(manufacturer).grantRole(ethers.ZeroHash, distributor.address)
+      ).to.be.revertedWithCustomError(tracker, "AccessControlUnauthorizedAccount");
+    });
+  });
 });
