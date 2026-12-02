@@ -192,12 +192,86 @@ cd web && npx vitest run src/lib/regulator.test.js
 
 ### Custody transfers and provenance history (Nandana)
 
-- `initiateTransfer(batchId, to)` — current custodian starts a two-step handoff to an allowed next-hop role; moves the batch to `InTransit`.
-- `acceptTransfer(batchId)` — named recipient completes the handoff; moves the batch to `Received` and appends a `CustodyRecord`.
-- `cancelTransfer(batchId)` — the sender withdraws a pending handoff; the batch returns to the status it held before the transfer.
-- `getCustodyHistory(batchId)`, `getHistoryLength(batchId)` — full handoff history, oldest first.
-- Allowed hops: Manufacturer → Distributor/Carrier; Distributor → Carrier/Pharmacy; Carrier → Distributor/Pharmacy.
-- Implementation (`CustodyModule.sol`) lands in N2-N3.
+Implemented in [`contracts/modules/CustodyModule.sol`](contracts/modules/CustodyModule.sol) (N2-N3),
+tested in [`test/custody.test.js`](test/custody.test.js) (N4), with the Custody page and the
+custody timeline in the web app (N5-N6).
+
+Every handoff takes two signatures: the current custodian sends the batch, and the named recipient
+must accept it. Custody changes only when both have signed, so no one can push a batch onto a
+participant who never received it.
+
+**Public functions**
+
+- `initiateTransfer(batchId, to)` — current custodian only. `to` must hold a role the sender's role may hand off to (hop table below), and no other transfer may be pending. Sets `pendingCustodian` and moves the batch to `InTransit`. Emits `CustodyTransferInitiated`.
+- `acceptTransfer(batchId)` — the pending custodian only. The hop is checked again, so if either side's role was revoked in between, custody does not move. Moves custody to the caller, moves the batch to `Received` and appends a `CustodyRecord`. Emits `CustodyTransferAccepted`.
+- `cancelTransfer(batchId)` — the sender (still the current custodian) withdraws a transfer that has not been accepted. The batch returns to exactly the status it held before the transfer (`Created`, `Received` or `Stored`). Emits `CustodyTransferCancelled`.
+- `getCustodyHistory(batchId)` — every accepted handoff, oldest first, as `CustodyRecord {from, to, timestamp, statusAfter}`. The first holder is `batch.manufacturer`.
+- `getHistoryLength(batchId)` — the number of accepted handoffs.
+
+Both reads return an empty list or 0 for an unknown ID instead of reverting, so the public verify
+page never has to catch an error.
+
+**Allowed hops**
+
+| Sender role | May hand off to |
+| --- | --- |
+| Manufacturer | Distributor, Carrier |
+| Distributor | Carrier, Pharmacy |
+| Carrier | Distributor, Pharmacy |
+| Pharmacy | none: the final holder marks the batch stored, then dispensed |
+
+An account holding several roles may make any hop one of its roles allows.
+
+**How custody works with the other modules**
+
+- Custody never sets a status itself. Send, accept and cancel all go through Shreyanshi's `_changeStatus`, so the transition table in StatusModule is the single source of truth.
+- A batch must be approved by a Regulator before its first shipment: `initiateTransfer` on an unapproved `Created` batch reverts with `NotApproved`.
+- A `Quarantined`, `Recalled` or `Dispensed` batch cannot be sent, accepted or cancelled.
+- A batch quarantined in transit keeps its pending transfer: after the Regulator releases it, the recipient can still accept it or the sender can cancel. A recall clears the pending transfer.
+
+**Storage vs. events**
+
+Only one small record per accepted handoff is stored. Everything else, such as when a handoff
+started, cancelled handoffs and every status change, lives in the `CustodyTransferInitiated`,
+`CustodyTransferCancelled` and `StatusChanged` events, which cost far less gas than storage.
+Average gas from [`docs/gas-report.md`](docs/gas-report.md): `initiateTransfer` 47,919,
+`acceptTransfer` 109,244 and `cancelTransfer` 38,984. Most of the gap between accepting and
+sending is the new history record: two fresh storage slots, since `from` fills one, and `to`,
+`timestamp` and `statusAfter` pack into the second.
+
+Invalid actions revert with custom errors (`NotCurrentCustodian`, `InvalidNextHop`,
+`TransferAlreadyPending`, `NoPendingTransfer`, `NotPendingCustodian`), plus `UnknownBatch`,
+`NotApproved` and `InvalidTransition` from the other modules.
+
+**Custody page and timeline**
+
+- **Custody page** (`/custody`, [`web/src/pages/Custody.jsx`](web/src/pages/Custody.jsx)): for a Manufacturer, Distributor, Carrier or Pharmacy wallet (on a local node, Hardhat accounts #1-#4 after `scripts/seed-roles.js`).
+  - **Incoming transfers:** batches waiting for this wallet, with an Accept button.
+  - **Batches you hold:** a "Send to" list showing only the participants the contract will accept as the next hop, plus "Other address". Also Cancel transfer, and Mark stored / Mark dispensed (StatusModule).
+  - **Approval:** an unapproved batch shows "Waiting for Regulator approval" instead of a Send form.
+  - **Errors:** reverts are shown as plain sentences.
+- **Custody timeline** ([`web/src/components/CustodyTimeline.jsx`](web/src/components/CustodyTimeline.jsx)): registration, then every accepted handoff with participant names, times and status, then any pending handoff. It is read-only, so the public verify page embeds it too.
+- **Shared logic** ([`web/src/lib/custody.js`](web/src/lib/custody.js)): the hop table, the participant list (from `ParticipantRegistered` events, re-checked with `hasRole` so revoked roles drop out) and the error messages. If participant names can't be loaded, the page keeps working with plain addresses.
+
+**Tests**
+
+- [`test/custody.test.js`](test/custody.test.js) — 47 tests:
+  - every sender role against every other role
+  - wrong callers, double accept, and a sender or recipient revoked mid-transfer
+  - the approval gate
+  - cancel back to `Created`, `Received` or `Stored`
+  - quarantined, recalled and dispensed batches
+  - history order and content, and one full Manufacturer → Pharmacy → Dispensed journey
+- [`web/src/lib/custody.test.js`](web/src/lib/custody.test.js) — 14 tests: the hop table, recipient filtering, the approval check, the participant list and its fallback, splitting incoming from held batches, timeline entries and error messages.
+
+The contract tests deploy [`contracts/test/CustodyTestHarness.sol`](contracts/test/CustodyTestHarness.sol):
+the full `ProvenanceTracker` plus three test-only helpers that quarantine, release or recall a batch
+through the real `_changeStatus`. They let the tests set up frozen batches directly.
+
+```bash
+npx hardhat test test/custody.test.js
+cd web && npx vitest run src/lib/custody.test.js
+```
 
 ### Temperature simulator and oracle integration (Barath)
 
