@@ -8,7 +8,7 @@ mainnet, and Ethereum mainnet. Solidity optimizer: enabled, 200 runs (see `hardh
 
 | | Gas used | Source |
 | --- | --- | --- |
-| Local Hardhat network (258-test suite) | 2,939,535 | `hardhat-gas-reporter` |
+| Local Hardhat network (contract test suite) | 2,939,535 | `hardhat-gas-reporter` |
 | **Polygon Amoy (actual deployment)** | **2,943,735** | On-chain receipt, tx [`0x2a6dae...e47f10`](https://amoy.polygonscan.com/tx/0x2a6dae1a170d5e2ab5fc6cfb0c08ce8544eccc810fbb230fb44d1cbbbee47f10) |
 
 Deployed and verified at
@@ -19,7 +19,12 @@ on Polygon Amoy (chain ID 80002).
 Amoy POL is test currency with no real value; this number demonstrates the real transaction cost
 measured on a live network, not a local simulation.
 
-## Per-function gas (from the 258-test contract suite)
+## Per-function gas (from the contract test suite)
+
+Measured with `hardhat-gas-reporter` when the suite had 258 tests. The suite has since grown to
+273 tests, but no production contract code has changed since this measurement, so the same call
+costs the same gas; the min / max / average and call counts below are over the calls in that
+258-test run.
 
 Gas varies with input (e.g. a string's length, how many prior roles an account holds, how far a
 status moves through the transition table), so this table shows min / max / average across every

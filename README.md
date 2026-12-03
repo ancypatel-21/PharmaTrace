@@ -13,8 +13,8 @@ implemented, tested and deployed.
   source verified on Polygonscan.
 - **Run it locally:** one command, see [Quick start](#quick-start-one-command-local-demo) and
   [`docs/demo-runbook.md`](docs/demo-runbook.md).
-- **Tests:** `npx hardhat test` (271 contract tests, including two end-to-end journeys) and
-  `cd web && npx vitest run` (74 web tests).
+- **Tests:** `npx hardhat test` (273 contract tests, including two end-to-end journeys),
+  `npm run test:sim` (71 simulator tests) and `cd web && npx vitest run` (87 web tests).
 - **Gas and cost analysis:** [`docs/gas-report.md`](docs/gas-report.md).
 
 ## Problem
