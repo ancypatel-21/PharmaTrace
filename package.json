@@ -6,8 +6,8 @@
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "lint": "solhint 'contracts/**/*.sol'",
-    "format": "prettier --write 'contracts/**/*.sol' '**/*.js'",
+    "lint": "solhint \"contracts/**/*.sol\"",
+    "format": "prettier --plugin=prettier-plugin-solidity --write \"contracts/**/*.sol\" \"**/*.js\"",
     "sim": "node simulator/index.js",
     "test:sim": "node --test \"simulator/test/*.test.js\"",
     "test:e2e": "hardhat test test/e2e.test.js",
